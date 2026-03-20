@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import uvicorn
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
 from facebook_poster import FacebookPostError, post_to_group, post_to_page
@@ -8,6 +11,10 @@ from rewriter import RewriterError, rewrite_content
 from scraper import ScraperError, scrape_article
 
 app = FastAPI(title="W2F - Web to Facebook", description="Scrape articles, rewrite with AI, and post to Facebook")
+
+# Serve static frontend
+_static_dir = Path(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=_static_dir), name="static")
 
 
 # --- Request Models ---
@@ -60,6 +67,14 @@ class FullPipelineResponse(BaseModel):
     scraped: ScrapeResponse
     rewritten: RewriteResponse
     posted: PostToFacebookResponse
+
+
+# --- Root Route ---
+
+@app.get("/")
+def index():
+    """Serve the frontend."""
+    return FileResponse(_static_dir / "index.html")
 
 
 # --- Exception Handlers ---

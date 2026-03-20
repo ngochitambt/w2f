@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>W2F - Web to Facebook</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #1c1e21;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1877f2, #42b72a);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        header h1 { font-size: 28px; font-weight: 700; }
+        header p { font-size: 14px; opacity: 0.9; margin-top: 4px; }
+
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 16px;
+        }
+
+        /* Steps indicator */
+        .steps {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            background: white;
+            color: #65676b;
+            border: 2px solid #e4e6eb;
+            transition: all 0.3s;
+        }
+
+        .step-indicator.active {
+            background: #1877f2;
+            color: white;
+            border-color: #1877f2;
+        }
+
+        .step-indicator.done {
+            background: #42b72a;
+            color: white;
+            border-color: #42b72a;
+        }
+
+        .step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            background: #e4e6eb;
+            color: #65676b;
+        }
+
+        .step-indicator.active .step-num,
+        .step-indicator.done .step-num {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card h2 .icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Form elements */
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #65676b;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"], input[type="url"], textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #dddfe2;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            background: #f7f8fa;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #1877f2;
+            background: white;
+            box-shadow: 0 0 0 2px rgba(24,119,242,0.2);
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .form-group { margin-bottom: 16px; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #1877f2;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #166fe5;
+        }
+
+        .btn-success {
+            background: #42b72a;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #36a420;
+        }
+
+        .btn-secondary {
+            background: #e4e6eb;
+            color: #050505;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #d8dadf;
+        }
+
+        .btn-full {
+            width: 100%;
+            justify-content: center;
+            padding: 14px;
+            font-size: 16px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Images preview */
+        .images-preview {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .images-preview img {
+            width: 100px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .images-preview img:hover,
+        .images-preview img.selected {
+            border-color: #1877f2;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .alert-error {
+            background: #fce8e6;
+            color: #c5221f;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-success {
+            background: #e6f4ea;
+            color: #137333;
+            border: 1px solid #b7e1cd;
+        }
+
+        /* Post target selector */
+        .target-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .target-option {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #dddfe2;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-weight: 600;
+            background: white;
+        }
+
+        .target-option:hover { border-color: #1877f2; }
+
+        .target-option.selected {
+            border-color: #1877f2;
+            background: #e7f3ff;
+            color: #1877f2;
+        }
+
+        /* Facebook preview card */
+        .fb-preview {
+            border: 1px solid #dddfe2;
+            border-radius: 8px;
+            padding: 16px;
+            background: #f7f8fa;
+            margin-top: 12px;
+        }
+
+        .fb-preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .fb-preview-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #1877f2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .fb-preview-name { font-weight: 600; font-size: 14px; }
+        .fb-preview-time { font-size: 12px; color: #65676b; }
+        .fb-preview-body { font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+
+        .fb-preview-image {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+
+        /* Result section */
+        .result-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: #f7f8fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .result-icon { font-size: 20px; }
+
+        .pipeline-btn-wrapper {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e4e6eb;
+        }
+
+        /* Quick pipeline */
+        .divider {
+            text-align: center;
+            color: #65676b;
+            font-size: 13px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: calc(50% - 40px);
+            height: 1px;
+            background: #dddfe2;
+        }
+
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+
+        @media (max-width: 600px) {
+            .steps { flex-wrap: wrap; }
+            .btn-group { flex-direction: column; }
+            .target-options { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>W2F - Web to Facebook</h1>
+        <p>Scrape articles, rewrite with AI, post to Facebook</p>
+    </header>
+
+    <div class="container">
+        <!-- Step indicators -->
+        <div class="steps">
+            <div class="step-indicator active" id="stepInd1">
+                <span class="step-num">1</span> Nhap URL
+            </div>
+            <div class="step-indicator" id="stepInd2">
+                <span class="step-num">2</span> Viet lai
+            </div>
+            <div class="step-indicator" id="stepInd3">
+                <span class="step-num">3</span> Dang Facebook
+            </div>
+        </div>
+
+        <!-- Alert area -->
+        <div id="alertArea"></div>
+
+        <!-- STEP 1: Scrape -->
+        <div class="card" id="step1">
+            <h2>
+                <span class="icon" style="background:#e7f3ff;color:#1877f2;">1</span>
+                Nhap URL bai viet
+            </h2>
+            <div class="form-group">
+                <label>URL bai viet</label>
+                <input type="url" id="articleUrl" placeholder="https://example.com/bai-viet-hay">
+            </div>
+            <button class="btn btn-primary btn-full" id="btnScrape" onclick="doScrape()">
+                Lay noi dung bai viet
+            </button>
+
+            <div class="pipeline-btn-wrapper">
+                <button class="btn btn-success btn-full" id="btnPipeline" onclick="doFullPipeline()">
+                    Chay tu dong: Lay bai → Viet lai → Dang Facebook
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 2: Rewrite -->
+        <div class="card hidden" id="step2">
+            <h2>
+                <span class="icon" style="background:#e6f4ea;color:#42b72a;">2</span>
+                Noi dung da lay - Viet lai bang AI
+            </h2>
+            <div class="form-group">
+                <label>Tieu de</label>
+                <input type="text" id="scrapedTitle">
+            </div>
+            <div class="form-group">
+                <label>Noi dung</label>
+                <textarea id="scrapedBody" rows="8"></textarea>
+            </div>
+            <div class="form-group" id="imagesGroup">
+                <label>Hinh anh</label>
+                <div class="images-preview" id="imagesPreview"></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btnRewrite" onclick="doRewrite()">
+                    Viet lai bang AI
+                </button>
+                <button class="btn btn-secondary" onclick="skipRewrite()">
+                    Giu nguyen, bo qua
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 2b: Rewritten content -->
+        <div class="card hidden" id="step2b">
+            <h2>
+                <span class="icon" style="background:#e6f4ea;color:#42b72a;">&#10003;</span>
+                Noi dung da viet lai
+            </h2>
+            <div class="form-group">
+                <label>Tieu de moi</label>
+                <input type="text" id="rewrittenTitle">
+            </div>
+            <div class="form-group">
+                <label>Noi dung moi</label>
+                <textarea id="rewrittenBody" rows="8"></textarea>
+            </div>
+            <button class="btn btn-success" onclick="goToStep3()">
+                Tiep tuc dang Facebook
+            </button>
+        </div>
+
+        <!-- STEP 3: Post to Facebook -->
+        <div class="card hidden" id="step3">
+            <h2>
+                <span class="icon" style="background:#fff3e0;color:#f5820d;">3</span>
+                Dang len Facebook
+            </h2>
+
+            <div class="form-group">
+                <label>Chon noi dang</label>
+                <div class="target-options">
+                    <div class="target-option selected" data-target="page" onclick="selectTarget(this)">
+                        Page
+                    </div>
+                    <div class="target-option" data-target="group" onclick="selectTarget(this)">
+                        Group
+                    </div>
+                    <div class="target-option" data-target="both" onclick="selectTarget(this)">
+                        Ca hai
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Xem truoc bai dang</label>
+                <div class="fb-preview">
+                    <div class="fb-preview-header">
+                        <div class="fb-preview-avatar">W</div>
+                        <div>
+                            <div class="fb-preview-name">Your Page</div>
+                            <div class="fb-preview-time">Vua xong</div>
+                        </div>
+                    </div>
+                    <div class="fb-preview-body" id="previewBody"></div>
+                    <img class="fb-preview-image hidden" id="previewImage">
+                </div>
+            </div>
+
+            <button class="btn btn-success btn-full" id="btnPost" onclick="doPost()">
+                Dang len Facebook
+            </button>
+        </div>
+
+        <!-- STEP 4: Results -->
+        <div class="card hidden" id="step4">
+            <h2>
+                <span class="icon" style="background:#e6f4ea;color:#42b72a;">&#10003;</span>
+                Ket qua
+            </h2>
+            <div id="resultsArea"></div>
+            <button class="btn btn-primary btn-full" style="margin-top:16px" onclick="resetAll()">
+                Lam bai moi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let state = {
+            scrapedData: null,
+            rewrittenData: null,
+            selectedTarget: 'page',
+            selectedImage: null,
+            originalUrl: '',
+        };
+
+        // Helpers
+        function showAlert(msg, type = 'error') {
+            const area = document.getElementById('alertArea');
+            area.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+            setTimeout(() => { area.innerHTML = ''; }, 8000);
+        }
+
+        function setLoading(btn, loading) {
+            if (loading) {
+                btn.disabled = true;
+                btn._origHTML = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner"></span> Dang xu ly...';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = btn._origHTML || btn.innerHTML;
+            }
+        }
+
+        function setStep(num) {
+            for (let i = 1; i <= 3; i++) {
+                const ind = document.getElementById('stepInd' + i);
+                ind.classList.remove('active', 'done');
+                if (i < num) ind.classList.add('done');
+                else if (i === num) ind.classList.add('active');
+            }
+        }
+
+        function selectTarget(el) {
+            document.querySelectorAll('.target-option').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            state.selectedTarget = el.dataset.target;
+        }
+
+        // Step 1: Scrape
+        async function doScrape() {
+            const url = document.getElementById('articleUrl').value.trim();
+            if (!url) { showAlert('Vui long nhap URL bai viet'); return; }
+
+            const btn = document.getElementById('btnScrape');
+            setLoading(btn, true);
+
+            try {
+                const resp = await fetch('/scrape', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url }),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || 'Scrape failed');
+
+                state.scrapedData = data;
+                state.originalUrl = url;
+
+                // Populate step 2
+                document.getElementById('scrapedTitle').value = data.title;
+                document.getElementById('scrapedBody').value = data.body;
+
+                // Images
+                const imgContainer = document.getElementById('imagesPreview');
+                imgContainer.innerHTML = '';
+                if (data.images && data.images.length > 0) {
+                    data.images.forEach((src, i) => {
+                        const img = document.createElement('img');
+                        img.src = src;
+                        img.alt = 'Image ' + (i + 1);
+                        img.onclick = () => {
+                            imgContainer.querySelectorAll('img').forEach(el => el.classList.remove('selected'));
+                            img.classList.add('selected');
+                            state.selectedImage = src;
+                        };
+                        if (i === 0) {
+                            img.classList.add('selected');
+                            state.selectedImage = src;
+                        }
+                        imgContainer.appendChild(img);
+                    });
+                    document.getElementById('imagesGroup').classList.remove('hidden');
+                } else {
+                    document.getElementById('imagesGroup').classList.add('hidden');
+                }
+
+                document.getElementById('step1').classList.add('hidden');
+                document.getElementById('step2').classList.remove('hidden');
+                setStep(2);
+                showAlert('Da lay noi dung bai viet thanh cong!', 'success');
+            } catch (e) {
+                showAlert('Loi: ' + e.message);
+            } finally {
+                setLoading(btn, false);
+            }
+        }
+
+        // Step 2: Rewrite
+        async function doRewrite() {
+            const title = document.getElementById('scrapedTitle').value.trim();
+            const body = document.getElementById('scrapedBody').value.trim();
+            if (!title && !body) { showAlert('Khong co noi dung de viet lai'); return; }
+
+            const btn = document.getElementById('btnRewrite');
+            setLoading(btn, true);
+
+            try {
+                const resp = await fetch('/rewrite', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, body }),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || 'Rewrite failed');
+
+                state.rewrittenData = data;
+                document.getElementById('rewrittenTitle').value = data.title;
+                document.getElementById('rewrittenBody').value = data.body;
+
+                document.getElementById('step2').classList.add('hidden');
+                document.getElementById('step2b').classList.remove('hidden');
+                showAlert('Da viet lai noi dung thanh cong!', 'success');
+            } catch (e) {
+                showAlert('Loi: ' + e.message);
+            } finally {
+                setLoading(btn, false);
+            }
+        }
+
+        function skipRewrite() {
+            const title = document.getElementById('scrapedTitle').value.trim();
+            const body = document.getElementById('scrapedBody').value.trim();
+            state.rewrittenData = { title, body };
+            document.getElementById('rewrittenTitle').value = title;
+            document.getElementById('rewrittenBody').value = body;
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step2b').classList.remove('hidden');
+        }
+
+        // Go to step 3
+        function goToStep3() {
+            const title = document.getElementById('rewrittenTitle').value.trim();
+            const body = document.getElementById('rewrittenBody').value.trim();
+            state.rewrittenData = { title, body };
+
+            // Update preview
+            const previewText = title + '\n\n' + body;
+            document.getElementById('previewBody').textContent = previewText;
+
+            const previewImg = document.getElementById('previewImage');
+            if (state.selectedImage) {
+                previewImg.src = state.selectedImage;
+                previewImg.classList.remove('hidden');
+            } else {
+                previewImg.classList.add('hidden');
+            }
+
+            document.getElementById('step2b').classList.add('hidden');
+            document.getElementById('step3').classList.remove('hidden');
+            setStep(3);
+        }
+
+        // Step 3: Post to Facebook
+        async function doPost() {
+            const title = state.rewrittenData.title;
+            const body = state.rewrittenData.body;
+            const message = title + '\n\n' + body;
+
+            const btn = document.getElementById('btnPost');
+            setLoading(btn, true);
+
+            try {
+                const resp = await fetch('/post-to-facebook', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message,
+                        link: state.originalUrl || null,
+                        image_url: state.selectedImage || null,
+                        target: state.selectedTarget,
+                    }),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || 'Post failed');
+
+                // Show results
+                const resultsArea = document.getElementById('resultsArea');
+                resultsArea.innerHTML = '';
+                data.results.forEach(r => {
+                    resultsArea.innerHTML += `
+                        <div class="result-item">
+                            <span class="result-icon">&#10003;</span>
+                            <div>
+                                <strong>Da dang len ${r.target === 'page' ? 'Facebook Page' : 'Facebook Group'}</strong><br>
+                                <small>Post ID: ${r.post_id}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('step3').classList.add('hidden');
+                document.getElementById('step4').classList.remove('hidden');
+                showAlert('Da dang bai thanh cong!', 'success');
+            } catch (e) {
+                showAlert('Loi: ' + e.message);
+            } finally {
+                setLoading(btn, false);
+            }
+        }
+
+        // Full pipeline
+        async function doFullPipeline() {
+            const url = document.getElementById('articleUrl').value.trim();
+            if (!url) { showAlert('Vui long nhap URL bai viet'); return; }
+
+            const btn = document.getElementById('btnPipeline');
+            setLoading(btn, true);
+
+            try {
+                const resp = await fetch('/scrape-rewrite-post', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, target: 'page' }),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || 'Pipeline failed');
+
+                // Show results
+                const resultsArea = document.getElementById('resultsArea');
+                resultsArea.innerHTML = `
+                    <div class="result-item">
+                        <span class="result-icon">&#10003;</span>
+                        <div><strong>Da lay bai viet:</strong> ${data.scraped.title}</div>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-icon">&#10003;</span>
+                        <div><strong>Da viet lai:</strong> ${data.rewritten.title}</div>
+                    </div>
+                `;
+                data.posted.results.forEach(r => {
+                    resultsArea.innerHTML += `
+                        <div class="result-item">
+                            <span class="result-icon">&#10003;</span>
+                            <div>
+                                <strong>Da dang len ${r.target === 'page' ? 'Facebook Page' : 'Facebook Group'}</strong><br>
+                                <small>Post ID: ${r.post_id}</small>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('step1').classList.add('hidden');
+                document.getElementById('step4').classList.remove('hidden');
+                setStep(3);
+                showAlert('Hoan thanh! Bai viet da duoc lay, viet lai va dang len Facebook.', 'success');
+            } catch (e) {
+                showAlert('Loi: ' + e.message);
+            } finally {
+                setLoading(btn, false);
+            }
+        }
+
+        // Reset
+        function resetAll() {
+            state = { scrapedData: null, rewrittenData: null, selectedTarget: 'page', selectedImage: null, originalUrl: '' };
+            document.getElementById('articleUrl').value = '';
+            document.getElementById('step1').classList.remove('hidden');
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step2b').classList.add('hidden');
+            document.getElementById('step3').classList.add('hidden');
+            document.getElementById('step4').classList.add('hidden');
+            document.querySelectorAll('.target-option').forEach(e => {
+                e.classList.remove('selected');
+                if (e.dataset.target === 'page') e.classList.add('selected');
+            });
+            setStep(1);
+        }
+    </script>
+</body>
+</html>
